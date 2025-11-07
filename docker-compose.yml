@@ -1,0 +1,76 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: yt-tracker-db
+    environment:
+      # Renamed the database for the new project
+      POSTGRES_DB: yt_tracker
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - yt-tracker-network
+    healthcheck:
+      # Updated the database name in the healthcheck
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d yt_tracker"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: development
+    container_name: yt-tracker-backend
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: yt_tracker
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      YOUTUBE_API_KEY: ${YOUTUBE_API_KEY}
+    # 8080 is a common choice of port for Go app
+    ports:
+      - "8080:8080"
+    volumes:
+      # Mounts the backend source code for live reloading
+      - ./backend:/app
+    networks:
+      - yt-tracker-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Command to run a live-reloader for Go
+    command: air -c .air.toml
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: yt-tracker-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - CHOKIDAR_USEPOLLING=true 
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    command: npm start
+    networks:
+      - yt-tracker-network
+    restart: unless-stopped
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+
+networks:
+  yt-tracker-network:
+    driver: bridge

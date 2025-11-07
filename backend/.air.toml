@@ -1,0 +1,27 @@
+# This file configures the 'air' live-reloader.
+# It's referenced by the 'command' in your docker-compose.yml.
+
+# Working directory
+root = "."
+# Temporary directory for the built binary
+tmp_dir = "tmp"
+
+[build]
+# Command to build your Go application
+cmd = "go build -o ./tmp/main ./cmd/main.go"
+# Binary to run
+bin = "./tmp/main"
+# Watch these file extensions
+include_ext = ["go", "sql"]
+# Ignore these directories
+exclude_dir = ["tmp"]
+# Log file for air
+log = "air.log"
+
+[log]
+# Show timestamps in logs
+time = true
+
+[misc]
+# Delete the binary on exit
+clean_on_exit = true
